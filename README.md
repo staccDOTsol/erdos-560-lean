@@ -1,3 +1,5 @@
+> **Support independent research (one-time or monthly):** [Sponsor on GitHub Sponsors](https://github.com/sponsors/staccDOTsol)
+
 # erdos-560-lean
 
 Standalone Lean 4 (`v4.37.1`, zero Mathlib, zero `Std` import, zero `sorry`, zero `native_decide`, standard 3 axioms only) graph-theoretic formalization of the size Ramsey lower bounds for complete bipartite graphs `K_{n,n}` and `K_{s,t}` (Erdos problem #560).
