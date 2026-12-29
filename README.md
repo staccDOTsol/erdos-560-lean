@@ -1,12 +1,12 @@
 # erdos-560-lean
 
-Standalone Lean 4 (`v4.37.1`, zero Mathlib, zero `sorry`, zero `native_decide`, standard 3 axioms only) graph-theoretic formalization of the size Ramsey lower bound for complete bipartite graphs `K_{n,n}` (Erdos problem #560).
+Standalone Lean 4 (`v4.37.1`, zero Mathlib, zero `Std` import, zero `sorry`, zero `native_decide`, standard 3 axioms only) graph-theoretic formalization of the size Ramsey lower bounds for complete bipartite graphs `K_{n,n}` and `K_{s,t}` (Erdos problem #560).
 
 Author: Jarett Dunn (`@staccoverflow`).
 
-## Main Result
+## Main Results
 
-For all `n >= 1`, the size Ramsey number `hat R(K_{n,n})` satisfies
+### Diagonal (`K_{n,n}`, all `n >= 1`)
 
 ```
 hat R(K_{n,n}) >= 2^(n-1) * (n!)^(2/n) > n^2 * 2^n / (2 * e^2) > n^2 * 2^n / 60 .
@@ -14,42 +14,45 @@ hat R(K_{n,n}) >= 2^(n-1) * (n!)^(2/n) > n^2 * 2^n / (2 * e^2) > n^2 * 2^n / 60 
 
 The constant `1 / (2 * e^2)` is approximately `0.067668` (about `4.06x` sharper than the published Erdos-Rousseau constant `1/60 = 0.016667`, and valid for all `n >= 1`).
 
-After raising to the `n`-th power, the exact copy-counting lower bound takes the pure integer form formalized in `Erdos560Full.lean`:
+In pure exact integer-power form (`Erdos560Full.lean`):
 
 ```
 2^(n * (n - 1)) * (n!)^2 <= m^n .
 ```
 
-## Proof Overview (`Erdos560Full.lean`)
+### Asymmetric (`K_{s,t}`, all `1 <= s <= t`)
 
-1. **Finite simple graphs (`SimpleGraph v`)**: Undirected edges are stored canonically as a duplicate-free list of ordered pairs `(u, w)` with `u < w < v`, so `H.edgeCount = H.edges.length` is literally `|E(H)|`.
-2. **Unordered `K_{n,n}` copies (`allKnnCopies H n`, `C_nn H n`)**: Disjoint strictly increasing vertex lists `A, B` of length `n` in `{0, ..., v - 1}` with all `A x B` edges present in `H`, canonicalized by `A.head < B.head` so each unordered bipartition `{A, B}` is counted once.
-3. **First-moment lower bound (`first_moment_lower_bound`)**: Double counting over all `2^m` 2-colorings `allBools m` gives `2^(n^2 - 1) <= C_nn H n` whenever `H` is Ramsey for `K_{n,n}` (`n >= 1`).
-4. **Matching-incidence upper bound (`matching_incidence_upper_bound`, `copy_count_upper_bound`)**: Each `K_{n,n}` copy contains at least `n!` distinct `n`-edge matchings (from bijections `A -> B`), and each `n`-edge matching is contained in at most `2^(n-1)` distinct unordered `K_{n,n}` copies (by orienting the remaining `n - 1` edges relative to the first edge and canonicalizing the bipartition). Double counting yields
-   ```
-   C_nn H n * n! <= choose m n * 2^(n - 1)
-   C_nn H n * (n!)^2 <= 2^(n - 1) * m^n .
-   ```
-5. **Combined lower bounds (`erdos560_ramsey_lower_bound`, `erdos560_ramsey_lower_bound_reduced`, `hat_R_lower_bound`)**: Combining (3) and (4) and cancelling `2^(n-1)` gives
-   ```
-   2^(n * (n - 1)) * (n!)^2 <= m^n
-   ```
-   for every `n >= 1` and every finite simple graph `H` with `m` edges that is Ramsey for `K_{n,n}`.
+Using oriented-matching incidence and `|activeVerts H| <= 2*m` (`Erdos560Asym.lean`):
+
+```
+2^(s * t - 1) * s! * t! <= (2 * m)^t     (all 1 <= s <= t)
+2^(s * t - t - 1) * s! * t! <= m^t       (all 2 <= s <= t)
+```
+
+### Analytic Tail (`Erdos560Analytic.lean`)
+
+Inside an abstract ordered-field `LogExpModel` carrying `taylor_gt : n^n < e^n * n!` and `two_e_sq_lt_15 : 2 * e^2 < 15`, from `m^n >= 2^(n * (n - 1)) * (n!)^2` we prove for all `n >= 1`:
+
+```
+m > n^2 * 2^n / (2 * e^2) > n^2 * 2^n / 15 > n^2 * 2^n / 60 .
+```
 
 ## Files
 
 | File | Description |
 | :--- | :--- |
-| `Erdos560Full.lean` | Full standalone graph-theoretic formalization for all `n >= 1` (`1,914` lines, no `Std` or Mathlib import). |
-| `Erdos560.lean` | Companion finite integer-power checks for `n = 6..12` (`exact_bound_n`, `beats_60_of_n`, `beats_15_of_n`). |
+| `Erdos560Full.lean` | Full standalone graph-theoretic formalization for diagonal `K_{n,n}`, all `n >= 1` (`1,914` lines). |
+| `Erdos560Asym.lean` | Full standalone graph-theoretic formalization for asymmetric `K_{s,t}`, all `1 <= s <= t` (`1,892` lines). |
+| `Erdos560Analytic.lean` | Abstract `LogExpModel` proof of the Stirling tail chain for all `n >= 1` (`228` lines). |
+| `Erdos560.lean` | Companion finite integer-power checks for `n = 6..12`. |
 | `SHA256SUMS.txt` | SHA-256 checksums for all tracked files. |
 | `LICENSE` | MIT License. |
 
 ## Scope Notes
 
-- `Erdos560Full.lean` formalizes the exact finite graph-theoretic inequality `2^(n * (n - 1)) * (n!)^2 <= m^n` for all `n >= 1`.
-- The real-analytic tail comparison `(n!)^(2/n) > n^2 / e^2` (and hence `2^(n-1) * (n!)^(2/n) > n^2 * 2^n / (2 * e^2) > n^2 * 2^n / 60`) uses Stirling's lower bound `n! > (n/e)^n` and is checked in integer-power form for `n = 6..12` in `Erdos560.lean` rather than formalized over real numbers in `Erdos560Full.lean`.
-- This copy-counting bound is asymptotically sharp for the first-moment method (cliques attain the upper bound up to lower-order terms) and does not break the `n^2 * 2^n` barrier toward the open `n^3 * 2^n` conjecture.
+- `Erdos560Full.lean` and `Erdos560Asym.lean` are completely unconditional finite graph-theoretic theorems for all finite simple graphs `SimpleGraph v` and all `n >= 1` (respectively `1 <= s <= t`).
+- `Erdos560Analytic.lean` takes `LogExpModel` (including `taylor_gt : n^n < e^n * n!` and `two_e_sq_lt_15 : 2 * e^2 < 15`) as a structure parameter rather than instantiating Mathlib `Real`. Both assumptions hold strictly on standard real numbers (`2 * e^2 = 14.7781... < 15`).
+- The copy-counting method is asymptotically sharp for the first-moment approach (cliques attain the upper bound up to lower-order terms) and saturates at `n^2 * 2^n`, leaving the open `n^3 * 2^n` conjecture untouched.
 
 ## Verification
 
@@ -57,15 +60,14 @@ Tested with Lean `v4.37.1` (`-DautoImplicit=false`):
 
 ```sh
 lean -DautoImplicit=false Erdos560Full.lean
+lean -DautoImplicit=false Erdos560Asym.lean
+lean -DautoImplicit=false Erdos560Analytic.lean
 lean -DautoImplicit=false Erdos560.lean
 shasum -a 256 -c SHA256SUMS.txt
 ```
 
-All six main theorems in `Erdos560Full.lean` depend only on the standard three axioms `[propext, Classical.choice, Quot.sound]`:
+Axiom audit:
 
-- `Erdos560Full.first_moment_lower_bound`
-- `Erdos560Full.matching_incidence_upper_bound`
-- `Erdos560Full.copy_count_upper_bound`
-- `Erdos560Full.erdos560_ramsey_lower_bound`
-- `Erdos560Full.erdos560_ramsey_lower_bound_reduced`
-- `Erdos560Full.hat_R_lower_bound`
+- `Erdos560Full.lean` (`6/6` main theorems): `[propext, Classical.choice, Quot.sound]`.
+- `Erdos560Asym.lean` (`6/6` main theorems): `[propext, Classical.choice, Quot.sound]`.
+- `Erdos560Analytic.lean`: `stirling_sq_bound` depends on no axioms; `tail_pow_gt_two_e_sq` and `erdos560_analytic_tail` depend only on `[propext, Classical.choice, Quot.sound]`.
